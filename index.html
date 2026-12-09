@@ -55,7 +55,7 @@
     }
 
     html {
-      scroll-padding-top: env(safe-area-inset-top, 0px);
+      scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px));
       scroll-behavior: smooth
     }
 
@@ -250,11 +250,11 @@
     }
 
     .grid .card .btns,
-    .grid .card .body > a.btn {
+    .grid .card .body>a.btn {
       margin-top: auto
     }
 
-    .grid .card .body > a.btn {
+    .grid .card .body>a.btn {
       align-self: flex-start
     }
 
@@ -384,7 +384,7 @@
   <nav>
     <div class="wrap"><a href="#d1">วันที่ 11</a><a href="#temples">เลือกวัด</a><a href="#d2">วันที่ 12</a><a
         href="#adv">กิจกรรม</a><a href="#d3">วันที่ 13</a><a href="#places">สถานที่ &amp; แผนที่</a>
-        <a href="#emergency" style="scroll-behavior: smooth;">เบอร์ฉุกเฉิน</a>    
+      <a href="#emergency">เบอร์ฉุกเฉิน</a>
     </div>
   </nav>
 
@@ -423,13 +423,13 @@
     </section>
     <section id="places">
       <h2>สถานที่สำคัญ &amp; แผนที่</h2>
-      
+
       <div class="btns" style="margin-bottom:16px"><a class="btn fill" id="route" target="_blank"
           rel="noopener">เปิดเส้นทางทั้งหมดใน Google Maps</a></div>
       <div class="grid" id="gP"></div>
     </section>
   </main>
-  
+
 
   <div id="adm" hidden></div>
   <script>
@@ -475,7 +475,28 @@
     const adm = location.hash === '#admin', CONF = { temples: [], adv: [] };
     DATA.temples.forEach(t => t.ok && CONF.temples.push(t.id)); DATA.adv.forEach(a => a.ok && CONF.adv.push(a.n));
     if (adm) document.body.classList.add('adm');
-    window.addEventListener('hashchange', () => location.reload());
+    window.addEventListener('hashchange', () => { if ((location.hash === '#admin') !== adm) location.reload() });
+    document.querySelector('nav')?.addEventListener('click', e => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const href = a.getAttribute('href'), target = document.getElementById(href.slice(1));
+      if (!target) return;
+      e.preventDefault();
+      const navH = document.querySelector('nav')?.offsetHeight || 0;
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const top = Math.min(Math.max(0, target.getBoundingClientRect().top + window.scrollY - navH - 8), maxY);
+      const start = window.scrollY, diff = top - start, dur = 550;
+      let t0 = null;
+      const step = ts => {
+        if (!t0) t0 = ts;
+        const p = Math.min(1, (ts - t0) / dur);
+        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        window.scrollTo({ top: start + diff * ease, behavior: 'auto' });
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      if (!adm && history.replaceState) history.replaceState(null, '', href);
+    });
     function adminBtn(k, id, ok) { return adm ? `<button class="btn" data-${k}="${id}">${ok ? 'ยกเลิกยืนยัน' : 'ยืนยัน'} (ผู้จัด)</button>` : '' }
     function gh() { const h = location.hostname; if (!h.endsWith('.github.io')) return ''; return 'https://github.com/' + h.split('.')[0] + '/' + (location.pathname.split('/')[1] || h) }
     function panel() {
@@ -489,23 +510,23 @@
     fetch('confirmed.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; (j.temples || []).forEach(x => CONF.temples.includes(x) || CONF.temples.push(x)); (j.adv || []).forEach(x => CONF.adv.includes(x) || CONF.adv.push(x)); apply() }).catch(() => { });
   </script>
   <!-- === ระบบจัดการตารางเวลาในโหมด #admin === -->
-<script>
-(function () {
-  function isAdmin() {
-    return location.hash.toLowerCase().includes('admin');
-  }
+  <script>
+    (function () {
+      function isAdmin() {
+        return location.hash.toLowerCase().includes('admin');
+      }
 
-  // สร้างกล่องเครื่องมือเพิ่มตารางเวลาในแถบผู้จัด
-  function initTimelineAdmin() {
-    if (!isAdmin() || typeof DATA === 'undefined') return;
-    if (document.getElementById('tl-admin-box')) return;
+      // สร้างกล่องเครื่องมือเพิ่มตารางเวลาในแถบผู้จัด
+      function initTimelineAdmin() {
+        if (!isAdmin() || typeof DATA === 'undefined') return;
+        if (document.getElementById('tl-admin-box')) return;
 
-    const admBar = document.getElementById('adm') || document.body;
-    const box = document.createElement('div');
-    box.id = 'tl-admin-box';
-    box.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.15);display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
+        const admBar = document.getElementById('adm') || document.body;
+        const box = document.createElement('div');
+        box.id = 'tl-admin-box';
+        box.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.15);display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
 
-    box.innerHTML = `
+        box.innerHTML = `
       <select id="tl-day" style="padding:6px 8px;border-radius:6px;border:1px solid #555;background:#222;color:#fff;font-size:13px;">
         <option value="d1">วันที่ 11 ธ.ค.</option>
         <option value="d2">วันที่ 12 ธ.ค.</option>
@@ -516,55 +537,55 @@
       <button id="tl-add-btn" type="button" style="padding:6px 12px;border-radius:6px;border:none;background:#4caf50;color:#fff;font-weight:bold;cursor:pointer;font-size:13px;">+ เพิ่มแถว</button>
       <button id="tl-export-btn" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #8bc34a;background:#2e3b23;color:#dcedc8;font-weight:bold;cursor:pointer;font-size:13px;">⬇ ดาวน์โหลด index.html</button>
     `;
-    admBar.appendChild(box);
+        admBar.appendChild(box);
 
-    // ปุ่มเพิ่มแถว
-    document.getElementById('tl-add-btn').onclick = function () {
-      const day = document.getElementById('tl-day').value;
-      const time = document.getElementById('tl-time').value.trim();
-      const desc = document.getElementById('tl-desc').value.trim();
-      if (!time || !desc) {
-        alert('กรุณากรอกทั้ง "เวลา" และ "รายละเอียด" ครับ');
-        return;
+        // ปุ่มเพิ่มแถว
+        document.getElementById('tl-add-btn').onclick = function () {
+          const day = document.getElementById('tl-day').value;
+          const time = document.getElementById('tl-time').value.trim();
+          const desc = document.getElementById('tl-desc').value.trim();
+          if (!time || !desc) {
+            alert('กรุณากรอกทั้ง "เวลา" และ "รายละเอียด" ครับ');
+            return;
+          }
+          DATA[day].push([time, desc]);
+          document.getElementById('tl-time').value = '';
+          document.getElementById('tl-desc').value = '';
+          refreshTables();
+        };
+
+        // ปุ่มดาวน์โหลดไฟล์ index.html ตัวใหม่
+        document.getElementById('tl-export-btn').onclick = async function () {
+          try {
+            const res = await fetch(location.pathname);
+            let html = await res.text();
+            const newDataBlock = 'const DATA = ' + JSON.stringify(DATA, null, 2) + ';';
+            const updatedHtml = html.replace(/const\s+DATA\s*=\s*\{[\s\S]*?\};/, newDataBlock);
+
+            const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'index.html';
+            a.click();
+            URL.revokeObjectURL(a.href);
+          } catch (err) {
+            alert('ไม่สามารถสร้างไฟล์ได้: ' + err.message);
+          }
+        };
+
+        refreshTables();
       }
-      DATA[day].push([time, desc]);
-      document.getElementById('tl-time').value = '';
-      document.getElementById('tl-desc').value = '';
-      refreshTables();
-    };
 
-    // ปุ่มดาวน์โหลดไฟล์ index.html ตัวใหม่
-    document.getElementById('tl-export-btn').onclick = async function () {
-      try {
-        const res = await fetch(location.pathname);
-        let html = await res.text();
-        const newDataBlock = 'const DATA = ' + JSON.stringify(DATA, null, 2) + ';';
-        const updatedHtml = html.replace(/const\s+DATA\s*=\s*\{[\s\S]*?\};/, newDataBlock);
+      // วาดตารางใหม่พร้อมปุ่ม ขึ้น / ลง / ลบ ในโหมดแอดมิน
+      function refreshTables() {
+        ['d1', 'd2', 'd3'].forEach(day => {
+          const tbody = document.getElementById(day) || document.querySelector(`[data-day="${day}"] tbody`) || document.querySelector(`#${day} tbody`);
+          if (!tbody || !Array.isArray(DATA[day])) return;
 
-        const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'index.html';
-        a.click();
-        URL.revokeObjectURL(a.href);
-      } catch (err) {
-        alert('ไม่สามารถสร้างไฟล์ได้: ' + err.message);
-      }
-    };
-
-    refreshTables();
-  }
-
-  // วาดตารางใหม่พร้อมปุ่ม ขึ้น / ลง / ลบ ในโหมดแอดมิน
-  function refreshTables() {
-    ['d1', 'd2', 'd3'].forEach(day => {
-      const tbody = document.getElementById(day) || document.querySelector(`[data-day="${day}"] tbody`) || document.querySelector(`#${day} tbody`);
-      if (!tbody || !Array.isArray(DATA[day])) return;
-
-      tbody.innerHTML = '';
-      DATA[day].forEach((row, idx) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
+          tbody.innerHTML = '';
+          DATA[day].forEach((row, idx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
           <td>${row[0]}</td>
           <td style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <span>${row[1]}</span>
@@ -576,194 +597,208 @@
           </td>
         `;
 
-        tr.querySelector('[data-act="up"]').onclick = () => {
-          if (idx > 0) {
-            [DATA[day][idx - 1], DATA[day][idx]] = [DATA[day][idx], DATA[day][idx - 1]];
-            refreshTables();
-          }
-        };
-        tr.querySelector('[data-act="down"]').onclick = () => {
-          if (idx < DATA[day].length - 1) {
-            [DATA[day][idx + 1], DATA[day][idx]] = [DATA[day][idx], DATA[day][idx + 1]];
-            refreshTables();
-          }
-        };
-        tr.querySelector('[data-act="del"]').onclick = () => {
-          if (confirm(`ลบรายการ "${row[0]} - ${row[1]}" ใช่หรือไม่?`)) {
-            DATA[day].splice(idx, 1);
-            refreshTables();
-          }
-        };
+            tr.querySelector('[data-act="up"]').onclick = () => {
+              if (idx > 0) {
+                [DATA[day][idx - 1], DATA[day][idx]] = [DATA[day][idx], DATA[day][idx - 1]];
+                refreshTables();
+              }
+            };
+            tr.querySelector('[data-act="down"]').onclick = () => {
+              if (idx < DATA[day].length - 1) {
+                [DATA[day][idx + 1], DATA[day][idx]] = [DATA[day][idx], DATA[day][idx + 1]];
+                refreshTables();
+              }
+            };
+            tr.querySelector('[data-act="del"]').onclick = () => {
+              if (confirm(`ลบรายการ "${row[0]} - ${row[1]}" ใช่หรือไม่?`)) {
+                DATA[day].splice(idx, 1);
+                refreshTables();
+              }
+            };
 
-        tbody.appendChild(tr);
-      });
-    });
-  }
+            tbody.appendChild(tr);
+          });
+        });
+      }
 
-  window.addEventListener('load', initTimelineAdmin);
-  window.addEventListener('hashchange', initTimelineAdmin);
-})();
-</script>
+      window.addEventListener('load', initTimelineAdmin);
+      window.addEventListener('hashchange', initTimelineAdmin);
+    })();
+  </script>
   <!-- === ส่วนท้ายเว็บไซต์ (Footer & เบอร์ฉุกเฉินนครนายก) === -->
-<style>
-  .trip-footer {
-    margin-top: 48px;
-    padding: 32px 20px 90px;
-    background: #141914;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-    color: #d8e0d5;
-    font-family: inherit;
-  }
-  .trip-footer-inner {
-    max-width: 960px;
-    margin: 0 auto;
-  }
-  .trip-footer-title {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: #a5d6a7;
-    margin: 0 0 4px;
-  }
-  .trip-footer-sub {
-    font-size: 0.85rem;
-    color: #9aa697;
-    margin: 0 0 20px;
-  }
-  .emg-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 14px;
-    margin-bottom: 28px;
-  }
-  .emg-card {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    padding: 14px 16px;
-  }
-  .emg-card h4 {
-    margin: 0 0 10px;
-    font-size: 0.95rem;
-    color: #c5e1a5;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    padding-bottom: 6px;
-  }
-  .emg-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    font-size: 0.88rem;
-  }
-  .emg-list li {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
-  }
-  .emg-list span {
-    color: #cfd8cc;
-  }
-  .emg-list a {
-    color: #81c784;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
-    background: rgba(129, 199, 132, 0.12);
-    padding: 2px 8px;
-    border-radius: 6px;
-  }
-  .emg-list a:hover {
-    background: rgba(129, 199, 132, 0.25);
-    text-decoration: underline;
-  }
-  .trip-credit {
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding-top: 16px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.85rem;
-    color: #8f9b8c;
-  }
-  .trip-credit strong {
-    color: #e8f5e9;
-  }
-  html {
-  scroll-behavior: smooth;
-}
-</style>
+  <style>
+    .trip-footer {
+      margin-top: 48px;
+      padding: 32px 20px 90px;
+      background: #141914;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      color: #d8e0d5;
+      font-family: inherit;
+    }
 
-<footer id="emergency" class="trip-footer">
-  <div class="trip-footer-inner">
-    <h3 class="trip-footer-title">เบอร์ติดต่อฉุกเฉิน &amp; ช่วยเหลือในพื้นที่ จ.นครนายก</h3>
-    <p class="trip-footer-sub">แตะที่หมายเลขโทรศัพท์เพื่อโทรออกได้ทันที (อัปเดตข้อมูล 9 ธ.ค. 2569)</p>
+    .trip-footer-inner {
+      max-width: 960px;
+      margin: 0 auto;
+    }
 
-    <div class="emg-grid">
-      <!-- ตำรวจ -->
-      <div class="emg-card">
-        <h4>🚔 ตำรวจ &amp; เหตุด่วนเหตุร้าย</h4>
-        <ul class="emg-list">
-          <li><span>เหตุด่วนเหตุร้าย (ทั่วประเทศ)</span> <a href="tel:191">191</a></li>
-          <li><span>สภ.เมืองนครนายก (24 ชม.)</span> <a href="tel:037311285">037-311-285</a></li>
-          <li><span>ตำรวจทางหลวง</span> <a href="tel:1193">1193</a></li>
-          <li><span>ตำรวจท่องเที่ยว</span> <a href="tel:1155">1155</a></li>
-        </ul>
+    .trip-footer-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #a5d6a7;
+      margin: 0 0 4px;
+    }
+
+    .trip-footer-sub {
+      font-size: 0.85rem;
+      color: #9aa697;
+      margin: 0 0 20px;
+    }
+
+    .emg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .emg-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .emg-card h4 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      color: #c5e1a5;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 6px;
+    }
+
+    .emg-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.88rem;
+    }
+
+    .emg-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .emg-list span {
+      color: #cfd8cc;
+    }
+
+    .emg-list a {
+      color: #81c784;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      background: rgba(129, 199, 132, 0.12);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .emg-list a:hover {
+      background: rgba(129, 199, 132, 0.25);
+      text-decoration: underline;
+    }
+
+    .trip-credit {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #8f9b8c;
+    }
+
+    .trip-credit strong {
+      color: #e8f5e9;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+  </style>
+
+  <footer id="emergency" class="trip-footer">
+    <div class="trip-footer-inner">
+      <h3 class="trip-footer-title">เบอร์ติดต่อฉุกเฉิน &amp; ช่วยเหลือในพื้นที่ จ.นครนายก</h3>
+      <p class="trip-footer-sub">แตะที่หมายเลขโทรศัพท์เพื่อโทรออกได้ทันที (อัปเดตข้อมูล 9 ธ.ค. 2569)</p>
+
+      <div class="emg-grid">
+        <!-- ตำรวจ -->
+        <div class="emg-card">
+          <h4>🚔 ตำรวจ &amp; เหตุด่วนเหตุร้าย</h4>
+          <ul class="emg-list">
+            <li><span>เหตุด่วนเหตุร้าย (ทั่วประเทศ)</span> <a href="tel:191">191</a></li>
+            <li><span>สภ.เมืองนครนายก (24 ชม.)</span> <a href="tel:037311285">037-311-285</a></li>
+            <li><span>ตำรวจทางหลวง</span> <a href="tel:1193">1193</a></li>
+            <li><span>ตำรวจท่องเที่ยว</span> <a href="tel:1155">1155</a></li>
+          </ul>
+        </div>
+
+        <!-- โรงพยาบาล & กู้ชีพ -->
+        <div class="emg-card">
+          <h4>🚑 เรียกรถพยาบาล &amp; กู้ชีพ</h4>
+          <ul class="emg-list">
+            <li><span>เจ็บป่วยฉุกเฉิน / กู้ชีพ</span> <a href="tel:1669">1669</a></li>
+            <li><span>รพ.นครนายก (ฉุกเฉิน)</span> <a href="tel:037312440">037-312-440</a></li>
+            <li><span>รพ.นครนายก (เบอร์สำรอง)</span> <a href="tel:037312441">037-312-441</a></li>
+          </ul>
+        </div>
+
+        <!-- ไฟไหม้ & กู้ภัย -->
+        <div class="emg-card">
+          <h4>🚒 ไฟไหม้ &amp; หน่วยกู้ภัยนครนายก</h4>
+          <ul class="emg-list">
+            <li><span>แจ้งเหตุไฟไหม้ / ดับเพลิง</span> <a href="tel:199">199</a></li>
+            <li><span>ดับเพลิง เทศบาลเมืองนครนายก</span> <a href="tel:037311088">037-311-088</a></li>
+            <li><span>กู้ภัยสว่างอริยะฯ นครนายก</span> <a href="tel:037302096">037-302-096</a></li>
+            <li><span>กู้ภัยร่วมกตัญญู นครนายก</span> <a href="tel:037323645">037-323-645</a></li>
+            <li><span>กรมป้องกันฯ (ปภ.)</span> <a href="tel:1784">1784</a></li>
+          </ul>
+        </div>
+
+        <!-- รถยก & รถสไลด์ -->
+        <div class="emg-card">
+          <h4>🛻 รถยก / รถสไลด์ (นครนายก 24 ชม.)</h4>
+          <ul class="emg-list">
+            <li><span>ธนทัต รถยก-รถสไลด์ นครนายก</span> <a href="tel:0897997304">089-799-7304</a></li>
+            <li><span>ซูโม่ โรดไซด์ รถสไลด์นครนายก</span> <a href="tel:0929968888">092-996-8888</a></li>
+            <li><span>แขวงทางหลวงนครนายก</span> <a href="tel:037639740">037-639-740</a></li>
+            <li><span>สายด่วนกรมทางหลวง</span> <a href="tel:1586">1586</a></li>
+          </ul>
+        </div>
+
+        <!-- ทนายความ -->
+        <div class="emg-card">
+          <h4>⚖️ ทนายความ &amp; ปรึกษากฎหมาย</h4>
+          <ul class="emg-list">
+            <li><span>สายด่วนสภาทนายความ</span> <a href="tel:1167">1167</a></li>
+            <li><span>สภาทนายความ (สำนักงาน)</span> <a href="tel:025227124">02-522-7124</a></li>
+          </ul>
+        </div>
       </div>
 
-      <!-- โรงพยาบาล & กู้ชีพ -->
-      <div class="emg-card">
-        <h4>🚑 เรียกรถพยาบาล &amp; กู้ชีพ</h4>
-        <ul class="emg-list">
-          <li><span>เจ็บป่วยฉุกเฉิน / กู้ชีพ</span> <a href="tel:1669">1669</a></li>
-          <li><span>รพ.นครนายก (ฉุกเฉิน)</span> <a href="tel:037312440">037-312-440</a></li>
-          <li><span>รพ.นครนายก (เบอร์สำรอง)</span> <a href="tel:037312441">037-312-441</a></li>
-        </ul>
-      </div>
-
-      <!-- ไฟไหม้ & กู้ภัย -->
-      <div class="emg-card">
-        <h4>🚒 ไฟไหม้ &amp; หน่วยกู้ภัยนครนายก</h4>
-        <ul class="emg-list">
-          <li><span>แจ้งเหตุไฟไหม้ / ดับเพลิง</span> <a href="tel:199">199</a></li>
-          <li><span>ดับเพลิง เทศบาลเมืองนครนายก</span> <a href="tel:037311088">037-311-088</a></li>
-          <li><span>กู้ภัยสว่างอริยะฯ นครนายก</span> <a href="tel:037302096">037-302-096</a></li>
-          <li><span>กู้ภัยร่วมกตัญญู นครนายก</span> <a href="tel:037323645">037-323-645</a></li>
-          <li><span>กรมป้องกันฯ (ปภ.)</span> <a href="tel:1784">1784</a></li>
-        </ul>
-      </div>
-
-      <!-- รถยก & รถสไลด์ -->
-      <div class="emg-card">
-        <h4>🛻 รถยก / รถสไลด์ (นครนายก 24 ชม.)</h4>
-        <ul class="emg-list">
-          <li><span>ธนทัต รถยก-รถสไลด์ นครนายก</span> <a href="tel:0897997304">089-799-7304</a></li>
-          <li><span>ซูโม่ โรดไซด์ รถสไลด์นครนายก</span> <a href="tel:0929968888">092-996-8888</a></li>
-          <li><span>แขวงทางหลวงนครนายก</span> <a href="tel:037639740">037-639-740</a></li>
-          <li><span>สายด่วนกรมทางหลวง</span> <a href="tel:1586">1586</a></li>
-        </ul>
-      </div>
-
-      <!-- ทนายความ -->
-      <div class="emg-card">
-        <h4>⚖️ ทนายความ &amp; ปรึกษากฎหมาย</h4>
-        <ul class="emg-list">
-          <li><span>สายด่วนสภาทนายความ</span> <a href="tel:1167">1167</a></li>
-          <li><span>สภาทนายความ (สำนักงาน)</span> <a href="tel:025227124">02-522-7124</a></li>
-        </ul>
+      <div class="trip-credit">
+        <span>จัดทำเว็บไซต์โดย <strong>Scxtt</strong></span>
+        <span>ทริปนครนายก 11–13 ธ.ค. 2569 • อัปเดตข้อมูลเมื่อ 09/12/2569</span>
       </div>
     </div>
-
-    <div class="trip-credit">
-      <span>จัดทำเว็บไซต์โดย <strong>Scxtt</strong></span>
-      <span>ทริปนครนายก 11–13 ธ.ค. 2569 • อัปเดตข้อมูลเมื่อ 09/12/2569</span>
-    </div>
-  </div>
-</footer>
+  </footer>
 </body>
 
 </html>
