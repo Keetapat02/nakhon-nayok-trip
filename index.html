@@ -486,6 +486,122 @@
     apply();
     fetch('confirmed.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; (j.temples || []).forEach(x => CONF.temples.includes(x) || CONF.temples.push(x)); (j.adv || []).forEach(x => CONF.adv.includes(x) || CONF.adv.push(x)); apply() }).catch(() => { });
   </script>
+  <!-- === ระบบจัดการตารางเวลาในโหมด #admin === -->
+<script>
+(function () {
+  function isAdmin() {
+    return location.hash.toLowerCase().includes('admin');
+  }
+
+  // สร้างกล่องเครื่องมือเพิ่มตารางเวลาในแถบผู้จัด
+  function initTimelineAdmin() {
+    if (!isAdmin() || typeof DATA === 'undefined') return;
+    if (document.getElementById('tl-admin-box')) return;
+
+    const admBar = document.getElementById('adm') || document.body;
+    const box = document.createElement('div');
+    box.id = 'tl-admin-box';
+    box.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.15);display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
+
+    box.innerHTML = `
+      <select id="tl-day" style="padding:6px 8px;border-radius:6px;border:1px solid #555;background:#222;color:#fff;font-size:13px;">
+        <option value="d1">วันที่ 11 ธ.ค.</option>
+        <option value="d2">วันที่ 12 ธ.ค.</option>
+        <option value="d3">วันที่ 13 ธ.ค.</option>
+      </select>
+      <input id="tl-time" type="text" placeholder="เวลา เช่น 12:30" style="width:120px;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#222;color:#fff;font-size:13px;">
+      <input id="tl-desc" type="text" placeholder="รายละเอียด เช่น แวะปั้มก่อน" style="flex:1;min-width:160px;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#222;color:#fff;font-size:13px;">
+      <button id="tl-add-btn" type="button" style="padding:6px 12px;border-radius:6px;border:none;background:#4caf50;color:#fff;font-weight:bold;cursor:pointer;font-size:13px;">+ เพิ่มแถว</button>
+      <button id="tl-export-btn" type="button" style="padding:6px 12px;border-radius:6px;border:1px solid #8bc34a;background:#2e3b23;color:#dcedc8;font-weight:bold;cursor:pointer;font-size:13px;">⬇ ดาวน์โหลด index.html</button>
+    `;
+    admBar.appendChild(box);
+
+    // ปุ่มเพิ่มแถว
+    document.getElementById('tl-add-btn').onclick = function () {
+      const day = document.getElementById('tl-day').value;
+      const time = document.getElementById('tl-time').value.trim();
+      const desc = document.getElementById('tl-desc').value.trim();
+      if (!time || !desc) {
+        alert('กรุณากรอกทั้ง "เวลา" และ "รายละเอียด" ครับ');
+        return;
+      }
+      DATA[day].push([time, desc]);
+      document.getElementById('tl-time').value = '';
+      document.getElementById('tl-desc').value = '';
+      refreshTables();
+    };
+
+    // ปุ่มดาวน์โหลดไฟล์ index.html ตัวใหม่
+    document.getElementById('tl-export-btn').onclick = async function () {
+      try {
+        const res = await fetch(location.pathname);
+        let html = await res.text();
+        const newDataBlock = 'const DATA = ' + JSON.stringify(DATA, null, 2) + ';';
+        const updatedHtml = html.replace(/const\s+DATA\s*=\s*\{[\s\S]*?\};/, newDataBlock);
+
+        const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'index.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      } catch (err) {
+        alert('ไม่สามารถสร้างไฟล์ได้: ' + err.message);
+      }
+    };
+
+    refreshTables();
+  }
+
+  // วาดตารางใหม่พร้อมปุ่ม ขึ้น / ลง / ลบ ในโหมดแอดมิน
+  function refreshTables() {
+    ['d1', 'd2', 'd3'].forEach(day => {
+      const tbody = document.getElementById(day) || document.querySelector(`[data-day="${day}"] tbody`) || document.querySelector(`#${day} tbody`);
+      if (!tbody || !Array.isArray(DATA[day])) return;
+
+      tbody.innerHTML = '';
+      DATA[day].forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row[0]}</td>
+          <td style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span>${row[1]}</span>
+            <span style="white-space:nowrap;display:inline-flex;gap:4px;">
+              <button type="button" data-act="up" style="padding:2px 6px;cursor:pointer;border-radius:4px;border:1px solid #555;background:#333;color:#fff;">▲</button>
+              <button type="button" data-act="down" style="padding:2px 6px;cursor:pointer;border-radius:4px;border:1px solid #555;background:#333;color:#fff;">▼</button>
+              <button type="button" data-act="del" style="padding:2px 6px;cursor:pointer;border-radius:4px;border:1px solid #a33;background:#522;color:#fcc;">✕</button>
+            </span>
+          </td>
+        `;
+
+        tr.querySelector('[data-act="up"]').onclick = () => {
+          if (idx > 0) {
+            [DATA[day][idx - 1], DATA[day][idx]] = [DATA[day][idx], DATA[day][idx - 1]];
+            refreshTables();
+          }
+        };
+        tr.querySelector('[data-act="down"]').onclick = () => {
+          if (idx < DATA[day].length - 1) {
+            [DATA[day][idx + 1], DATA[day][idx]] = [DATA[day][idx], DATA[day][idx + 1]];
+            refreshTables();
+          }
+        };
+        tr.querySelector('[data-act="del"]').onclick = () => {
+          if (confirm(`ลบรายการ "${row[0]} - ${row[1]}" ใช่หรือไม่?`)) {
+            DATA[day].splice(idx, 1);
+            refreshTables();
+          }
+        };
+
+        tbody.appendChild(tr);
+      });
+    });
+  }
+
+  window.addEventListener('load', initTimelineAdmin);
+  window.addEventListener('hashchange', initTimelineAdmin);
+})();
+</script>
 </body>
 
 </html>
